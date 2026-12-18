@@ -1,0 +1,60 @@
+Neollama
+
+========
+
+Neollama (pronounced "Ni-o-la-ma", like "Neo-lama") is a super lightweight tool written in Python to help your AI agent(s) have direct control of your computer via commands. Neollama uses Ollama as its backend for model management and GGUF model loading.
+
+---
+
+To install Neollama:
+
+    git clone https://github.com/tinnth7/neollama.git
+    cd neollama
+    chmod +x neollama.sh
+    ./neollama.sh gemma3:2b
+
+Note: It is strongly recommended to launch Neollama using neollama.sh rather than running the Python script directly.
+---
+
+Neollama will need the following dependencies:
+    + llama.cpp
+    + python-rich (optional but recommended)
+    + python
+
+---
+
+Neollama can be run using: 
+  
+    ./neollama.sh [MODELNAME] like ./neollama.sh gemma3:2b
+
+Neollama will then contact Ollama to download the model directly. 
+OR if the model is already on your computer, use:
+
+    ./neollama.sh [PATH/TO/GGUF] like ./neollama.sh /home/johnsoncave/gemma3-e2b.gguf
+
+Here are some basic commands in Neollama:
+╭─────────┬─────────────────╮
+│ Command │ What it does    │
+├─────────┼─────────────────┤
+│ /regen  │ New answer      │
+│ /nocode │ No commands     │
+│ /more   │ More detail     │
+│ /nomd   │ No Markdown     │
+│ /help   │ Show this list  │
+│ /exit   │ Quit            │
+│ Ctrl+C  │ Stops an answer │
+╰─────────┴─────────────────╯
+Commands can be stacked. A few examples are:
+/regen /nocode means regenerate answer without using any command.
+/regen /nomd means regenerate answer without using markdown formatting.
+Please note that without "/regen", the AI will expect a new question instead of regenerating, so a response with "/regen" does not need any thing after it; Command order does not matter. For example, "/regen /nomd" and "/nomd /regen" work identically.
+
+---
+Neollama Repository: https://github.com/tinnth7/neollama
+llama.cpp (not mine): https://ollama.com/
+---
+This application is distributed to you under the MIT license, for more, please read the "LICENSE" file.
+WARNING: Neollama can execute commands on your computer. Since commands are AI-generated, they may be incorrect, destructive, or cause unexpected behavior. Always review commands before execution. Avoid running Neollama with elevated privileges. The author is not responsible for damage caused by using this application.
+Any suggestions are welcome!
+Love, Lituz.
+12-17-2026
