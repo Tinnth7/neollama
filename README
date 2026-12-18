@@ -2,7 +2,7 @@ Neollama
 
 ========
 
-Neollama (pronounced "Ni-o-la-ma", like "Neo-lama") is a super lightweight tool written in Python to help your AI agent(s) have direct control of your computer via commands. Neollama uses Ollama as its backend for model management and GGUF model loading.
+Neollama (pronounced "Ni-o-la-ma", like "Neo-lama") is a super lightweight tool written in Python to help your AI agent(s) have direct control of your computer via commands. Neollama uses llama.cpp as its backend for model management and GGUF model loading.
 
 ---
 
@@ -51,7 +51,6 @@ Please note that without "/regen", the AI will expect a new question instead of 
 
 ---
 Neollama Repository: https://github.com/tinnth7/neollama
-llama.cpp (not mine): https://ollama.com/
 ---
 This application is distributed to you under the MIT license, for more, please read the "LICENSE" file.
 WARNING: Neollama can execute commands on your computer. Since commands are AI-generated, they may be incorrect, destructive, or cause unexpected behavior. Always review commands before execution. Avoid running Neollama with elevated privileges. The author is not responsible for damage caused by using this application.
