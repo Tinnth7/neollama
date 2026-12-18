@@ -1,1 +1,5 @@
-.gguf
+*.gguf
+*.log
+blobs/
+manifests-v2/
+metadata/
