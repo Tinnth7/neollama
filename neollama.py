@@ -23,7 +23,7 @@ console = Console()
 GREEN, CYAN, YELLOW = "\033[32m", "\033[36m", "\033[33m"
 BOLD, RESET = "\033[1m", "\033[0m"
 
-VERSION = "1.1"
+VERSION = "1.2"
 REPO = "github.com/tinnth7/neollama"
 BANNER = r"""
  _   _            _ _
