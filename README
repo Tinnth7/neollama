@@ -2,8 +2,7 @@ Neollama
 
 ========
 
-Neollama (pronounced "Ni-o-la-ma", like "Neo-lama") is a super lightweight tool written in Python to help your AI agent(s) have direct control of your computer via commands. Neollama uses llama.cpp as its backend for model management and GGUF model loading.
-
+Neollama (pronounced "Ni-o-la-ma", like "Neo-lama") is a super lightweight tool written in Python to help your AI agent(s) have direct control of your computer via commands. Neollama uses llama.cpp as its backend.
 ---
 
 To install Neollama:
@@ -24,13 +23,18 @@ Neollama will need the following dependencies:
 ---
 
 Neollama can be run using: 
-  
-    ./neollama.sh [MODELNAME] like ./neollama.sh gemma3:2b
 
-Neollama will then contact Ollama to download the model directly. 
-OR if the model is already on your computer, use:
+    ./neollama.sh [PATH/TO/GGUF]
 
-    ./neollama.sh [PATH/TO/GGUF] like ./neollama.sh /home/johnsoncave/gemma3-e2b.gguf
+To search using Huggingface's API (BETA):
+
+    ./neollama.sh search [query]
+
+To download directly (uses wget):
+
+    ./neollama.sh get [URL] 
+
+---
 
 Here are some basic commands in Neollama:
 ╭─────────┬─────────────────╮
