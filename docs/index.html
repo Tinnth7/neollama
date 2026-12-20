@@ -5,85 +5,106 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Neollama: a terminal chat for local AI</title>
 <meta name="description" content="Neollama is a small terminal chat for local llama.cpp models. The AI can suggest commands (you approve each one), search the web and open pages.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦙</text></svg>">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230c100b'/%3E%3Cpath d='M8 10l7 6-7 6M18 23h7' fill='none' stroke='%235fd01f' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
 :root {
   color-scheme: light dark;
-  --bg: #f7f8f5; --fg: #1b1f1a; --muted: #5a6357;
-  --card: #ffffff; --border: #dfe3da; --code: #eef1ea;
-  --accent: #2f8f00; --accent-fg: #ffffff;
+  --bg: #f4f7f1; --fg: #182016; --muted: #566152;
+  --card: #ffffff; --border: #d9dfd3; --code: #eef2e9;
+  --accent: #2f8f00; --accent2: #0f9e86; --accent-fg: #ffffff;
+  --glow: rgba(47, 143, 0, .16);
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f130e; --fg: #e8ece4; --muted: #9aa496;
-    --card: #171c15; --border: #2a3126; --code: #1c2219;
-    --accent: #5fd01f; --accent-fg: #0f130e;
+    --bg: #0c100b; --fg: #e8ece4; --muted: #98a393;
+    --card: #151a13; --border: #273023; --code: #10150f;
+    --accent: #5fd01f; --accent2: #3ee6c4; --accent-fg: #0c100b;
+    --glow: rgba(95, 208, 31, .15);
   }
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body {
-  margin: 0; background: var(--bg); color: var(--fg);
+  margin: 0; color: var(--fg); line-height: 1.6;
   font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: radial-gradient(ellipse 90% 480px at 50% -80px, var(--glow), transparent 70%) no-repeat, var(--bg);
 }
 a { color: var(--accent); }
 .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
-header { padding: 56px 0 32px; text-align: center; }
-.banner {
-  display: block; width: max-content; max-width: 100%; margin: 0 auto 8px;
-  padding: 0; border: 0; background: none; overflow: visible; text-align: left;
-  font: clamp(9px, 2.8vw, 13px)/1.2 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
-  color: var(--accent);
-}
-h1 { margin: 0; font-size: 0; }              /* the banner is the visual title */
-.tag { font-size: 1.25rem; margin: 12px 0 4px; }
-.sub { color: var(--muted); margin: 0 0 24px; }
-.btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+/* hero */
+header { padding: 64px 0 36px; text-align: center; }
+.logo { margin: 0; line-height: 0; }
+.logo svg { display: block; width: min(100%, 760px); height: auto; margin: 0 auto 18px; filter: drop-shadow(0 0 14px var(--glow)); }
+.tag { font-size: 1.5rem; font-weight: 600; margin: 10px 0 6px; }
+.cursor { color: var(--accent); animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.sub { color: var(--muted); max-width: 620px; margin: 0 auto 28px; font-size: 1.05rem; }
+.btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 .btn {
-  display: inline-block; padding: 9px 18px; border-radius: 8px; font-weight: 600;
-  text-decoration: none; border: 1px solid var(--accent);
+  display: inline-block; padding: 11px 24px; border-radius: 10px; font-weight: 700;
+  text-decoration: none; border: 1px solid var(--accent); transition: transform .15s, box-shadow .15s;
 }
-.btn.main { background: var(--accent); color: var(--accent-fg); }
+.btn:hover { transform: translateY(-2px); }
+.btn.main { background: var(--accent); color: var(--accent-fg); box-shadow: 0 0 26px var(--glow); }
 .btn.alt { color: var(--accent); }
-h2 { font-size: 1.4rem; margin: 48px 0 16px; }
-.grid { display: grid; gap: 14px; grid-template-columns: repeat(6, 1fr); }
+
+h2 { font-size: 1.6rem; margin: 52px 0 6px; }
+.lead { color: var(--muted); margin: 0 0 18px; }
+
+/* get started: terminal windows with big copy buttons */
+.step { margin: 22px 0 8px; font-weight: 600; }
+.step b { color: var(--accent); margin-right: 6px; }
+.term { background: var(--code); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin-bottom: 14px; box-shadow: 0 8px 30px -14px rgba(0, 0, 0, .45); }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; background: var(--card); border-bottom: 1px solid var(--border); }
+.dots { display: flex; gap: 7px; align-items: center; }
+.dots i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; }
+.dots i:nth-child(2) { background: #febc2e; }
+.dots i:nth-child(3) { background: #28c840; }
+.term pre { margin: 0; padding: 18px 20px; overflow-x: auto; font: 15px/1.7 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; }
+.term code { font: inherit; background: none; padding: 0; }
+.p { color: var(--accent); user-select: none; }
+.c { color: var(--muted); }
+.copy {
+  display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; cursor: pointer;
+  font: 700 15px/1 system-ui, sans-serif; color: var(--accent-fg); background: var(--accent);
+  border: 0; border-radius: 9px; transition: transform .1s, filter .15s;
+}
+.copy:hover { filter: brightness(1.1); }
+.copy:active { transform: scale(.96); }
+.copy svg { width: 18px; height: 18px; }
+
+/* features */
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(6, 1fr); margin-top: 18px; }
 .grid .card { grid-column: span 2; }
 .grid .card:last-child:nth-child(3n+1) { grid-column: 3 / span 2; }
+.card {
+  background: var(--card); border: 1px solid var(--border); border-top: 3px solid var(--accent);
+  border-radius: 12px; padding: 18px 20px; transition: transform .15s, box-shadow .15s;
+}
+.card:hover { transform: translateY(-3px); box-shadow: 0 12px 30px -16px var(--glow), 0 0 0 1px var(--accent); }
+.ico { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 12px; border-radius: 11px; background: var(--code); border: 1px solid var(--border); color: var(--accent); }
+.ico svg { width: 24px; height: 24px; }
+.card h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.card p { margin: 0; color: var(--muted); font-size: .95rem; }
 @media (max-width: 720px) {
   .grid { grid-template-columns: repeat(2, 1fr); }
   .grid .card, .grid .card:last-child:nth-child(3n+1) { grid-column: auto; }
 }
-@media (max-width: 480px) { .grid { grid-template-columns: 1fr; } }
-.card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
-.card h3 { margin: 0 0 6px; font-size: 1.05rem; }
-.card p { margin: 0; color: var(--muted); font-size: .95rem; }
-pre {
-  position: relative; margin: 0 0 14px; padding: 14px 16px; overflow-x: auto;
-  background: var(--code); border: 1px solid var(--border); border-radius: 10px;
-  font: 14px/1.5 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
-}
-.copy {
-  position: absolute; top: 8px; right: 8px; padding: 3px 9px; font-size: 12px; cursor: pointer;
-  color: var(--muted); background: var(--card); border: 1px solid var(--border); border-radius: 6px;
-}
-.copy:hover { color: var(--fg); }
+@media (max-width: 480px) { .grid { grid-template-columns: 1fr; } .tag { font-size: 1.25rem; } }
+
 code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .92em; background: var(--code); padding: 1px 5px; border-radius: 4px; }
-pre code { background: none; padding: 0; font-size: inherit; }
-ul.req { padding-left: 20px; margin: 0; }
-footer { margin: 56px 0 40px; color: var(--muted); font-size: .9rem; text-align: center; }
+ul.req { padding-left: 20px; margin: 12px 0 0; }
+footer { margin: 60px 0 40px; color: var(--muted); font-size: .9rem; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .cursor { animation: none; } * { transition: none !important; } }
 </style>
 </head>
 <body>
 <div class="wrap">
 
 <header>
-  <h1>Neollama</h1>
-  <pre class="banner" aria-hidden="true"> _   _            _ _
-| \ | | ___  ___ | | | __ _ _ __ ___   __ _
-|  \| |/ _ \/ _ \| | |/ _` | '_ ` _ \ / _` |
-| |\  |  __/ (_) | | | (_| | | | | | | (_| |
-|_| \_|\___|\___/|_|_|\__,_|_| |_| |_|\__,_|</pre>
-  <p class="tag">A small terminal chat for local AI.</p>
+  <h1 class="logo"><svg viewBox="0 0 700 120" role="img" aria-label="Neollama" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="lg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="700" y2="0"><stop offset="0" style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--accent2)"/></linearGradient></defs><path d="M0 0h30v20.4h-30zM70 0h20v20.4h-20zM100 0h70v20.4h-70zM190 0h60v20.4h-60zM270 0h20v20.4h-20zM350 0h20v20.4h-20zM440 0h50v20.4h-50zM510 0h30v20.4h-30zM580 0h30v20.4h-30zM630 0h50v20.4h-50zM0 20h40v20.4h-40zM70 20h20v20.4h-20zM100 20h20v20.4h-20zM180 20h20v20.4h-20zM240 20h20v20.4h-20zM270 20h20v20.4h-20zM350 20h20v20.4h-20zM430 20h20v20.4h-20zM480 20h20v20.4h-20zM510 20h40v20.4h-40zM570 20h40v20.4h-40zM620 20h20v20.4h-20zM670 20h20v20.4h-20zM0 40h20v20.4h-20zM30 40h20v20.4h-20zM70 40h20v20.4h-20zM100 40h50v20.4h-50zM180 40h20v20.4h-20zM240 40h20v20.4h-20zM270 40h20v20.4h-20zM350 40h20v20.4h-20zM430 40h70v20.4h-70zM510 40h20v20.4h-20zM540 40h40v20.4h-40zM590 40h20v20.4h-20zM620 40h70v20.4h-70zM0 60h20v20.4h-20zM40 60h20v20.4h-20zM70 60h20v20.4h-20zM100 60h20v20.4h-20zM180 60h20v20.4h-20zM240 60h20v20.4h-20zM270 60h20v20.4h-20zM350 60h20v20.4h-20zM430 60h20v20.4h-20zM480 60h20v20.4h-20zM510 60h20v20.4h-20zM550 60h20v20.4h-20zM590 60h20v20.4h-20zM620 60h20v20.4h-20zM670 60h20v20.4h-20zM0 80h20v20.4h-20zM50 80h40v20.4h-40zM100 80h70v20.4h-70zM190 80h60v20.4h-60zM270 80h70v20.4h-70zM350 80h70v20.4h-70zM430 80h20v20.4h-20zM480 80h20v20.4h-20zM510 80h20v20.4h-20zM590 80h20v20.4h-20zM620 80h20v20.4h-20zM670 80h20v20.4h-20z" fill="url(#lg)"/><path d="M30 7.6H36.2V20M30 12.4H33.8V20M90 7.6H96.2V20M90 12.4H93.8V20M170 7.6H176.2V20M170 12.4H173.8V20M250 7.6H256.2V20M250 12.4H253.8V20M290 7.6H296.2V20M290 12.4H293.8V20M370 7.6H376.2V20M370 12.4H373.8V20M490 7.6H496.2V20M490 12.4H493.8V20M540 7.6H546.2V20M540 12.4H543.8V20M610 7.6H616.2V20M610 12.4H613.8V20M680 7.6H686.2V20M680 12.4H683.8V20M40 27.6H46.2V40M40 32.4H43.8V40M93.8 20V40M96.2 20V40M130 27.6H123.8V40M130 32.4H126.2V40M130 27.6H140M130 32.4H140M140 27.6H150M140 32.4H150M150 27.6H160M150 32.4H160M160 27.6H170M160 32.4H170M176.2 20V32.4H170M173.8 20V27.6H170M210 27.6H203.8V40M210 32.4H206.2V40M210 27.6H220M210 32.4H220M220 27.6H230M220 32.4H230M230 27.6H240M230 32.4H240M260 27.6H266.2V40M260 32.4H263.8V40M293.8 20V40M296.2 20V40M373.8 20V40M376.2 20V40M460 27.6H453.8V40M460 32.4H456.2V40M460 27.6H470M460 32.4H470M470 27.6H480M470 32.4H480M500 27.6H506.2V40M500 32.4H503.8V40M550 27.6H556.2V40M550 32.4H553.8V40M613.8 20V40M616.2 20V40M650 27.6H643.8V40M650 32.4H646.2V40M650 27.6H660M650 32.4H660M660 27.6H670M660 32.4H670M690 27.6H696.2V40M690 32.4H693.8V40M30 47.6H23.8V60M30 52.4H26.2V60M50 47.6H56.2V60M50 52.4H53.8V60M93.8 40V60M96.2 40V60M150 47.6H156.2V60M150 52.4H153.8V60M203.8 40V60M206.2 40V60M263.8 40V60M266.2 40V60M293.8 40V60M296.2 40V60M373.8 40V60M376.2 40V60M503.8 40V60M506.2 40V60M540 47.6H533.8V60M540 52.4H536.2V60M590 47.6H583.8V60M590 52.4H586.2V60M613.8 40V60M616.2 40V60M693.8 40V60M696.2 40V60M23.8 60V80M26.2 60V80M33.8 60V72.4H40M36.2 60V67.6H40M60 67.6H66.2V80M60 72.4H63.8V80M93.8 60V80M96.2 60V80M130 67.6H123.8V80M130 72.4H126.2V80M130 67.6H140M130 72.4H140M140 67.6H150M140 72.4H150M156.2 60V72.4H150M153.8 60V67.6H150M203.8 60V80M206.2 60V80M263.8 60V80M266.2 60V80M293.8 60V80M296.2 60V80M373.8 60V80M376.2 60V80M460 67.6H453.8V80M460 72.4H456.2V80M460 67.6H470M460 72.4H470M470 67.6H480M470 72.4H480M503.8 60V80M506.2 60V80M533.8 60V80M536.2 60V80M543.8 60V72.4H550M546.2 60V67.6H550M580 67.6H573.8V80M580 72.4H576.2V80M586.2 60V72.4H580M583.8 60V67.6H580M613.8 60V80M616.2 60V80M650 67.6H643.8V80M650 72.4H646.2V80M650 67.6H660M650 72.4H660M660 67.6H670M660 72.4H670M693.8 60V80M696.2 60V80M23.8 80V100M26.2 80V100M43.8 80V92.4H50M46.2 80V87.6H50M93.8 80V100M96.2 80V100M170 87.6H176.2V100M170 92.4H173.8V100M183.8 80V92.4H190M186.2 80V87.6H190M260 87.6H253.8V100M260 92.4H256.2V100M266.2 80V92.4H260M263.8 80V87.6H260M340 87.6H346.2V100M340 92.4H343.8V100M420 87.6H426.2V100M420 92.4H423.8V100M453.8 80V100M456.2 80V100M503.8 80V100M506.2 80V100M533.8 80V100M536.2 80V100M553.8 80V92.4H560M556.2 80V87.6H560M560 87.6H570M560 92.4H570M576.2 80V92.4H570M573.8 80V87.6H570M613.8 80V100M616.2 80V100M643.8 80V100M646.2 80V100M693.8 80V100M696.2 80V100M3.8 100V112.4H10M6.2 100V107.6H10M10 107.6H20M10 112.4H20M26.2 100V112.4H20M23.8 100V107.6H20M53.8 100V112.4H60M56.2 100V107.6H60M60 107.6H70M60 112.4H70M70 107.6H80M70 112.4H80M80 107.6H90M80 112.4H90M96.2 100V112.4H90M93.8 100V107.6H90M103.8 100V112.4H110M106.2 100V107.6H110M110 107.6H120M110 112.4H120M120 107.6H130M120 112.4H130M130 107.6H140M130 112.4H140M140 107.6H150M140 112.4H150M150 107.6H160M150 112.4H160M160 107.6H170M160 112.4H170M176.2 100V112.4H170M173.8 100V107.6H170M193.8 100V112.4H200M196.2 100V107.6H200M200 107.6H210M200 112.4H210M210 107.6H220M210 112.4H220M220 107.6H230M220 112.4H230M230 107.6H240M230 112.4H240M240 107.6H250M240 112.4H250M256.2 100V112.4H250M253.8 100V107.6H250M273.8 100V112.4H280M276.2 100V107.6H280M280 107.6H290M280 112.4H290M290 107.6H300M290 112.4H300M300 107.6H310M300 112.4H310M310 107.6H320M310 112.4H320M320 107.6H330M320 112.4H330M330 107.6H340M330 112.4H340M346.2 100V112.4H340M343.8 100V107.6H340M353.8 100V112.4H360M356.2 100V107.6H360M360 107.6H370M360 112.4H370M370 107.6H380M370 112.4H380M380 107.6H390M380 112.4H390M390 107.6H400M390 112.4H400M400 107.6H410M400 112.4H410M410 107.6H420M410 112.4H420M426.2 100V112.4H420M423.8 100V107.6H420M433.8 100V112.4H440M436.2 100V107.6H440M440 107.6H450M440 112.4H450M456.2 100V112.4H450M453.8 100V107.6H450M483.8 100V112.4H490M486.2 100V107.6H490M490 107.6H500M490 112.4H500M506.2 100V112.4H500M503.8 100V107.6H500M513.8 100V112.4H520M516.2 100V107.6H520M520 107.6H530M520 112.4H530M536.2 100V112.4H530M533.8 100V107.6H530M593.8 100V112.4H600M596.2 100V107.6H600M600 107.6H610M600 112.4H610M616.2 100V112.4H610M613.8 100V107.6H610M623.8 100V112.4H630M626.2 100V107.6H630M630 107.6H640M630 112.4H640M646.2 100V112.4H640M643.8 100V107.6H640M673.8 100V112.4H680M676.2 100V107.6H680M680 107.6H690M680 112.4H690M696.2 100V112.4H690M693.8 100V107.6H690" fill="none" stroke="url(#lg)" stroke-width="2.4" opacity=".6"/></svg></h1>
+  <p class="tag">A small terminal chat for local AI.<span class="cursor" aria-hidden="true">▌</span></p>
   <p class="sub">Runs your own GGUF models on llama.cpp. It can run commands, search the web and open pages, and you approve every command.</p>
   <div class="btns">
     <a class="btn main" href="https://github.com/tinnth7/neollama">View on GitHub</a>
@@ -92,21 +113,31 @@ footer { margin: 56px 0 40px; color: var(--muted); font-size: .9rem; text-align:
 </header>
 
 <main>
-  <h2>What it does</h2>
-  <div class="grid">
-    <div class="card"><h3>Local models</h3><p>Starts llama-server for you and chats with any <code>.gguf</code> model from your folder.</p></div>
-    <div class="card"><h3>Commands, with approval</h3><p>The AI suggests a shell command and nothing runs until you press <code>y</code>.</p></div>
-    <div class="card"><h3>Web search</h3><p>Uses a local SearXNG in Docker or Podman, with DuckDuckGo as a fallback.</p></div>
-    <div class="card"><h3>Checks its own work</h3><p>After acting, it asks itself if your goal was reached and continues if not.</p></div>
-  </div>
+  <h2>Get started</h2>
+  <p class="lead">Two commands and you are chatting with a model on your own computer.</p>
 
-  <h2>Quick start</h2>
-  <pre><button class="copy" type="button">Copy</button><code>git clone https://github.com/tinnth7/neollama
+  <p class="step"><b>1</b>Get it and run it</p>
+  <div class="term">
+    <div class="bar"><span class="dots"><i></i><i></i><i></i></span><button class="copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span class="label">Copy</span></button></div>
+<pre><code>git clone https://github.com/tinnth7/neollama
 cd neollama
 ./neollama.sh search qwen   # find and download a model
 ./neollama.sh               # pick it and start chatting</code></pre>
-  <p>Pass llama.cpp flags in quotes, and everything else goes to Neollama:</p>
-  <pre><button class="copy" type="button">Copy</button><code>./neollama.sh "-m model.gguf -c 8192 -ngl 20"</code></pre>
+  </div>
+
+  <p class="step"><b>2</b>Tune llama.cpp (quoted flags go straight to llama-server)</p>
+  <div class="term">
+    <div class="bar"><span class="dots"><i></i><i></i><i></i></span><button class="copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span class="label">Copy</span></button></div>
+<pre><code>./neollama.sh "-m model.gguf -c 8192 -ngl 20"</code></pre>
+  </div>
+
+  <h2>What it does</h2>
+  <div class="grid">
+    <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg></div><h3>Local models</h3><p>Starts llama-server for you and chats with any <code>.gguf</code> model from your folder.</p></div>
+    <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></div><h3>Commands, with approval</h3><p>The AI suggests a shell command and nothing runs until you press <code>y</code>.</p></div>
+    <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></div><h3>Web search</h3><p>Uses a local SearXNG in Docker or Podman, with DuckDuckGo as a fallback.</p></div>
+    <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></div><h3>Checks its own work</h3><p>After acting, it asks itself if your goal was reached and continues if not.</p></div>
+  </div>
 
   <h2>You need</h2>
   <ul class="req">
@@ -125,10 +156,11 @@ cd neollama
 <script>
 document.querySelectorAll(".copy").forEach(function (btn) {
   btn.addEventListener("click", function () {
-    var text = btn.parentElement.querySelector("code").innerText;
+    var text = btn.closest(".term").querySelector("code").innerText;
+    var label = btn.querySelector(".label");
     navigator.clipboard.writeText(text).then(function () {
-      btn.textContent = "Copied";
-      setTimeout(function () { btn.textContent = "Copy"; }, 1500);
+      label.textContent = "Copied ✓";
+      setTimeout(function () { label.textContent = "Copy"; }, 1600);
     }).catch(function () {});
   });
 });
