@@ -1,3 +1,6 @@
+Version 1.2/03 - 12/20/26
++ Added arguments managing. Args in "" will be passed to llama.cpp and the rest will be Neollama's.
+
 Version 1.2/02 - 12/20/26
 + Fixed certain bugs that will cause the model to think Neollama's "SEARCH:" command is a shell command. (rewording instructions)
 + Added SearXNG guides and automatic installation via Docker.
