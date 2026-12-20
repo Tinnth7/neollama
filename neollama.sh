@@ -1,11 +1,18 @@
 #!/usr/bin/env bash
-# Usage: ./neollama.sh                  pick a .gguf from this folder
-#        ./neollama.sh file.gguf        use that model file
-#        ./neollama.sh get URL          download a .gguf with wget (resumes if interrupted)
-#        ./neollama.sh search [words]   browse GGUF models on Hugging Face, then download one
+# Usage: ./neollama.sh ["llama-server flags"] [neollama flags]
+#        ./neollama.sh                        pick a .gguf from this folder
+#        ./neollama.sh file.gguf              use that model file
+#        ./neollama.sh "-m file.gguf -c 8192 -ngl 20"
+#                                             quoted (has a space) = goes straight to llama-server
+#        ./neollama.sh --overwrite-web-ui     keep the llama.cpp web UI on (off by default)
+#        ./neollama.sh get URL                download a .gguf with wget (resumes if interrupted)
+#        ./neollama.sh search [words]         browse GGUF models on Hugging Face, then download one
+# Everything quoted goes to llama-server, everything else goes to Neollama.
+# (A single quoted flag needs a trailing space: "--flash-attn ")
 # Settings (optional): CTX=4096  NGL=99 (layers on GPU, 0 = CPU only)  PORT=8080
 #                      SEARX=0 (do not start SearXNG)  SEARX_URL=http://127.0.0.1:8888
 #                      HF_TOKEN=hf_xxx  (only needed for gated/private models)
+# Quoted llama-server flags override CTX / NGL / PORT.
 cd "$(dirname "$(readlink -f "$0")")" || exit 1
 me=$(basename "$0")
 
@@ -135,16 +142,46 @@ esac
 
 command -v llama-server >/dev/null || { echo "llama-server not found. Install llama.cpp first."; exit 1; }
 
-model="$1"
-if [ -z "$model" ]; then
+# "quoted strings with spaces" -> llama-server, everything else -> Neollama
+# (the shell strips the quotes, so a quoted arg is just one arg containing whitespace)
+args=() neo_args=()
+port="${PORT:-8080}" model="" has_model="" webui=""
+
+for a in "$@"; do
+    if [[ "$a" == *[[:space:]]* ]]; then
+        read -ra parts <<<"$a"                 # split the quoted string into words
+        args+=("${parts[@]}")
+    elif [[ "$a" == --overwrite-web-ui ]]; then
+        webui=1                                # script flag: keep the llama.cpp web UI on
+    elif [[ -z "$has_model" && "$a" == *.gguf && -f "$a" ]]; then
+        args+=(-m "$a")                        # bare file.gguf still works as the model
+        has_model=1 model="$a"
+    else
+        neo_args+=("$a")
+    fi
+done
+
+# peek at the llama-server args for the model and the port
+for ((i = 0; i < ${#args[@]}; i++)); do
+    case "${args[i]}" in
+        -m|--model|-hf|-hfr|--hf-repo|-mu|--model-url) has_model=1; model="${args[i+1]}" ;;
+        --model=*|--hf-repo=*|--model-url=*)           has_model=1; model="${args[i]#*=}" ;;
+        --port)   port="${args[i+1]}" ;;
+        --port=*) port="${args[i]#*=}" ;;
+        -h|--help|--version) exec llama-server "${args[@]}" ;;   # show llama.cpp's own output
+    esac
+done
+
+# no model given -> pick from this folder
+if [ -z "$has_model" ]; then
     shopt -s nullglob
     options=( *.gguf )
     [ ${#options[@]} -gt 0 ] || { echo "No .gguf files in $PWD (try: ./$me search)"; exit 1; }
     PS3="Model number: "
     select model in "${options[@]}"; do [ -n "$model" ] && break; done
     [ -n "$model" ] || exit 1
+    args=(-m "$model" "${args[@]}")
 fi
-[ -f "$model" ] || { echo "No such file: $model"; exit 1; }
 
 cleanup() {
     kill $server 2>/dev/null
@@ -154,14 +191,18 @@ cleanup() {
 trap cleanup EXIT
 searx_start
 
-port="${PORT:-8080}"
+# defaults first, your quoted args last -> yours win (llama.cpp takes the last value of a flag)
+defaults=(--jinja)
+[ -z "$webui" ] && defaults+=(--no-webui)
+
 # setsid keeps Ctrl+C in the chat from reaching the server
-setsid llama-server -m "$model" --port "$port" -c "${CTX:-4096}" -ngl "${NGL:-99}" \
-    --jinja --no-webui  >llama.log 2>&1 &
+setsid llama-server --port "$port" -c "${CTX:-4096}" -ngl "${NGL:-99}" \
+    "${defaults[@]}" "${args[@]}" >llama.log 2>&1 &
 server=$!
 sleep 1
 kill -0 $server 2>/dev/null || { echo "llama-server failed to start, see llama.log"; exit 1; }
 
 searx_wait
-echo "Loading $model..."
-AI_MODEL="$model" LLAMA_URL="http://127.0.0.1:$port" SEARX_URL="$searx_url" python3 neollama.py
+[ -n "$webui" ] && echo "Web UI: http://127.0.0.1:$port"
+echo "Loading ${model:-llama.cpp}..."
+AI_MODEL="${model:-llama.cpp}" LLAMA_URL="http://127.0.0.1:$port" SEARX_URL="$searx_url" python3 neollama.py "${neo_args[@]}"
