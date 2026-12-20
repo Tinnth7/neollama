@@ -30,9 +30,10 @@ a { color: var(--accent); }
 .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
 header { padding: 56px 0 32px; text-align: center; }
 .banner {
-  margin: 0 auto 8px; display: inline-block; text-align: left;
-  font: 13px/1.15 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
-  color: var(--accent); overflow-x: auto; max-width: 100%;
+  display: block; width: max-content; max-width: 100%; margin: 0 auto 8px;
+  padding: 0; border: 0; background: none; overflow: visible; text-align: left;
+  font: clamp(9px, 2.8vw, 13px)/1.2 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+  color: var(--accent);
 }
 h1 { margin: 0; font-size: 0; }              /* the banner is the visual title */
 .tag { font-size: 1.25rem; margin: 12px 0 4px; }
@@ -45,7 +46,14 @@ h1 { margin: 0; font-size: 0; }              /* the banner is the visual title *
 .btn.main { background: var(--accent); color: var(--accent-fg); }
 .btn.alt { color: var(--accent); }
 h2 { font-size: 1.4rem; margin: 48px 0 16px; }
-.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(6, 1fr); }
+.grid .card { grid-column: span 2; }
+.grid .card:last-child:nth-child(3n+1) { grid-column: 3 / span 2; }
+@media (max-width: 720px) {
+  .grid { grid-template-columns: repeat(2, 1fr); }
+  .grid .card, .grid .card:last-child:nth-child(3n+1) { grid-column: auto; }
+}
+@media (max-width: 480px) { .grid { grid-template-columns: 1fr; } }
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
 .card h3 { margin: 0 0 6px; font-size: 1.05rem; }
 .card p { margin: 0; color: var(--muted); font-size: .95rem; }
@@ -70,7 +78,7 @@ footer { margin: 56px 0 40px; color: var(--muted); font-size: .9rem; text-align:
 
 <header>
   <h1>Neollama</h1>
-  <pre class="banner" aria-hidden="true" style="background:none;border:0;padding:0"> _   _            _ _
+  <pre class="banner" aria-hidden="true"> _   _            _ _
 | \ | | ___  ___ | | | __ _ _ __ ___   __ _
 |  \| |/ _ \/ _ \| | |/ _` | '_ ` _ \ / _` |
 | |\  |  __/ (_) | | | (_| | | | | | | (_| |
