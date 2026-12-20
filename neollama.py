@@ -23,7 +23,7 @@ console = Console()
 GREEN, CYAN, YELLOW = "\033[32m", "\033[36m", "\033[33m"
 BOLD, RESET = "\033[1m", "\033[0m"
 
-VERSION = "1.2/03"
+VERSION = "1.2"
 REPO = "github.com/tinnth7/neollama"
 BANNER = r"""
  _   _            _ _
@@ -770,9 +770,9 @@ def main():
     while True:
         try:
             line = read_user_input().strip()
-        except KeyboardInterrupt:
-            print(RESET + "\n(type /exit to quit)")
-            continue
+        except KeyboardInterrupt:      # Ctrl+C while the AI is idle: quit
+            print(RESET)
+            break
         if line:
             console.print(block("You :", Text(line, style="bold green"), "bold green"))
         SHOWN["ai"] = False
