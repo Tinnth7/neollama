@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neollama: a terminal chat for local AI</title>
+<meta name="description" content="Neollama is a small terminal chat for local llama.cpp models. The AI can suggest commands (you approve each one), search the web and open pages.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦙</text></svg>">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f7f8f5; --fg: #1b1f1a; --muted: #5a6357;
+  --card: #ffffff; --border: #dfe3da; --code: #eef1ea;
+  --accent: #2f8f00; --accent-fg: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f130e; --fg: #e8ece4; --muted: #9aa496;
+    --card: #171c15; --border: #2a3126; --code: #1c2219;
+    --accent: #5fd01f; --accent-fg: #0f130e;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+a { color: var(--accent); }
+.wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+header { padding: 56px 0 32px; text-align: center; }
+.banner {
+  margin: 0 auto 8px; display: inline-block; text-align: left;
+  font: 13px/1.15 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+  color: var(--accent); overflow-x: auto; max-width: 100%;
+}
+h1 { margin: 0; font-size: 0; }              /* the banner is the visual title */
+.tag { font-size: 1.25rem; margin: 12px 0 4px; }
+.sub { color: var(--muted); margin: 0 0 24px; }
+.btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.btn {
+  display: inline-block; padding: 9px 18px; border-radius: 8px; font-weight: 600;
+  text-decoration: none; border: 1px solid var(--accent);
+}
+.btn.main { background: var(--accent); color: var(--accent-fg); }
+.btn.alt { color: var(--accent); }
+h2 { font-size: 1.4rem; margin: 48px 0 16px; }
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+.card h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.card p { margin: 0; color: var(--muted); font-size: .95rem; }
+pre {
+  position: relative; margin: 0 0 14px; padding: 14px 16px; overflow-x: auto;
+  background: var(--code); border: 1px solid var(--border); border-radius: 10px;
+  font: 14px/1.5 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+}
+.copy {
+  position: absolute; top: 8px; right: 8px; padding: 3px 9px; font-size: 12px; cursor: pointer;
+  color: var(--muted); background: var(--card); border: 1px solid var(--border); border-radius: 6px;
+}
+.copy:hover { color: var(--fg); }
+code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .92em; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+pre code { background: none; padding: 0; font-size: inherit; }
+ul.req { padding-left: 20px; margin: 0; }
+footer { margin: 56px 0 40px; color: var(--muted); font-size: .9rem; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Neollama</h1>
+  <pre class="banner" aria-hidden="true" style="background:none;border:0;padding:0"> _   _            _ _
+| \ | | ___  ___ | | | __ _ _ __ ___   __ _
+|  \| |/ _ \/ _ \| | |/ _` | '_ ` _ \ / _` |
+| |\  |  __/ (_) | | | (_| | | | | | | (_| |
+|_| \_|\___|\___/|_|_|\__,_|_| |_| |_|\__,_|</pre>
+  <p class="tag">A small terminal chat for local AI.</p>
+  <p class="sub">Runs your own GGUF models on llama.cpp. It can run commands, search the web and open pages, and you approve every command.</p>
+  <div class="btns">
+    <a class="btn main" href="https://github.com/tinnth7/neollama">View on GitHub</a>
+    <a class="btn alt" href="https://github.com/tinnth7/neollama/wiki">Read the wiki</a>
+  </div>
+</header>
+
+<main>
+  <h2>What it does</h2>
+  <div class="grid">
+    <div class="card"><h3>Local models</h3><p>Starts llama-server for you and chats with any <code>.gguf</code> model from your folder.</p></div>
+    <div class="card"><h3>Commands, with approval</h3><p>The AI suggests a shell command and nothing runs until you press <code>y</code>.</p></div>
+    <div class="card"><h3>Web search</h3><p>Uses a local SearXNG in Docker or Podman, with DuckDuckGo as a fallback.</p></div>
+    <div class="card"><h3>Checks its own work</h3><p>After acting, it asks itself if your goal was reached and continues if not.</p></div>
+  </div>
+
+  <h2>Quick start</h2>
+  <pre><button class="copy" type="button">Copy</button><code>git clone https://github.com/tinnth7/neollama
+cd neollama
+./neollama.sh search qwen   # find and download a model
+./neollama.sh               # pick it and start chatting</code></pre>
+  <p>Pass llama.cpp flags in quotes, and everything else goes to Neollama:</p>
+  <pre><button class="copy" type="button">Copy</button><code>./neollama.sh "-m model.gguf -c 8192 -ngl 20"</code></pre>
+
+  <h2>You need</h2>
+  <ul class="req">
+    <li><code>llama-server</code> from <a href="https://github.com/ggml-org/llama.cpp">llama.cpp</a>, <code>python3</code> and <code>python-rich</code></li>
+    <li>A <code>.gguf</code> model (<code>./neollama.sh search</code> can fetch one)</li>
+    <li>Optional: <code>wget</code>, and Docker or Podman for SearXNG</li>
+  </ul>
+</main>
+
+<footer>
+  Neollama is made by <a href="https://github.com/tinnth7">LiTuz</a>.
+  <a href="https://github.com/tinnth7/neollama">Source</a> · <a href="https://github.com/tinnth7/neollama/wiki">Wiki</a>
+</footer>
+
+</div>
+<script>
+document.querySelectorAll(".copy").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    var text = btn.parentElement.querySelector("code").innerText;
+    navigator.clipboard.writeText(text).then(function () {
+      btn.textContent = "Copied";
+      setTimeout(function () { btn.textContent = "Copy"; }, 1500);
+    }).catch(function () {});
+  });
+});
+</script>
+</body>
+</html>
