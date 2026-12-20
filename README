@@ -54,6 +54,29 @@ Commands can be stacked. A few examples are:
 Please note that without "/regen", the AI will expect a new question instead of regenerating, so a response with "/regen" does not need any thing after it; Command order does not matter. For example, "/regen /nomd" and "/nomd /regen" work identically.
 
 ---
+
+Typing Vietnamese, Chinese, Japanese etc. (fcitx5)
+
+If your input method (such as fcitx5) works in other apps but not in Neollama, the terminal is
+usually the cause, not Neollama. Make sure fcitx5 is running and these lines are in
+/etc/environment (log out and in afterwards):
+
+    GTK_IM_MODULE=fcitx
+    QT_IM_MODULE=fcitx
+    XMODIFIERS=@im=fcitx
+
+kitty needs one more line, because it talks to the input method through the ibus protocol.
+It must be set before kitty starts, so "env" in kitty.conf does not work. Put it in
+/etc/environment too:
+
+    GLFW_IM_MODULE=ibus
+
+To test it first, without logging out: GLFW_IM_MODULE=ibus kitty
+
+Neollama prints a hint about this at startup when it sees kitty and fcitx5 without that line.
+You can turn hints off with "tips = false" in neollama.conf (or type /config).
+
+---
 Neollama Repository: https://github.com/tinnth7/neollama
 ---
 This application is distributed to you under the MIT license, for more, please read the "LICENSE" file.

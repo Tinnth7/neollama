@@ -4,6 +4,7 @@
 #        ./neollama.sh get URL          download a .gguf with wget (resumes if interrupted)
 #        ./neollama.sh search [words]   browse GGUF models on Hugging Face, then download one
 # Settings (optional): CTX=4096  NGL=99 (layers on GPU, 0 = CPU only)  PORT=8080
+#                      SEARX=0 (do not start SearXNG)  SEARX_URL=http://127.0.0.1:8888
 #                      HF_TOKEN=hf_xxx  (only needed for gated/private models)
 cd "$(dirname "$(readlink -f "$0")")" || exit 1
 me=$(basename "$0")
@@ -66,6 +67,66 @@ for f in json.load(sys.stdin):
     download "https://huggingface.co/$repo/resolve/main/$file"
 }
 
+# ---- SearXNG (web search for Neollama), run in Docker or Podman -------------
+searx_url="${SEARX_URL:-http://127.0.0.1:8888}"
+searx_engine="" searx_name="" searx_started=""
+
+searx_up() { wget -q -O /dev/null -T 2 "$searx_url/" 2>/dev/null; }
+
+searx_start() {   # starts the container and returns at once; searx_wait waits for it
+    [ "${SEARX:-1}" = 0 ] && return 1
+    command -v wget >/dev/null || return 1
+    searx_up && return 0                              # already running
+    local e name port
+    for e in docker podman; do
+        command -v "$e" >/dev/null && "$e" info >/dev/null 2>&1 && { searx_engine=$e; break; }
+    done
+    if [ -z "$searx_engine" ]; then
+        echo "SearXNG: no working docker/podman (is the service running?). Using DuckDuckGo."
+        return 1
+    fi
+    # an existing container with "searx" in its name is started as it is
+    name=$("$searx_engine" ps -a --format '{{.Names}}' 2>/dev/null | grep -i searx | head -n1)
+    if [ -n "$name" ]; then
+        echo "Starting SearXNG ($name)..."
+        "$searx_engine" start "$name" >/dev/null 2>&1 || { echo "SearXNG: could not start $name."; return 1; }
+    else
+        port=$(printf '%s' "$searx_url" | sed -nE 's#^[a-z]+://[^:/]+:([0-9]+).*#\1#p')
+        name=searxng
+        mkdir -p searxng
+        if [ ! -f searxng/settings.yml ]; then
+            # json must be enabled, because Neollama reads the results as JSON
+            cat >searxng/settings.yml <<YML
+use_default_settings: true
+server:
+  secret_key: "$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+  limiter: false
+search:
+  formats:
+    - html
+    - json
+YML
+        fi
+        echo "Creating SearXNG (first time: this downloads the image)..."
+        "$searx_engine" run -d --name "$name" -p "127.0.0.1:${port:-8888}:8080" \
+            -v "$PWD/searxng:/etc/searxng:Z" docker.io/searxng/searxng:latest >/dev/null \
+            || { echo "SearXNG: could not create the container."; return 1; }
+    fi
+    searx_name=$name searx_started=1
+}
+
+searx_wait() {
+    [ -n "$searx_started" ] || return 0
+    local i
+    for i in $(seq 40); do searx_up && break; sleep 1; done
+    if ! searx_up; then
+        echo "SearXNG did not answer (see: $searx_engine logs $searx_name). Using DuckDuckGo."
+        return 0
+    fi
+    wget -q -O /dev/null -T 10 "$searx_url/search?q=test&format=json" 2>/dev/null \
+        || echo "SearXNG: JSON is off, so Neollama will use DuckDuckGo. Add 'json' under search: formats: in its settings.yml and restart it."
+}
+
 case "$1" in
     get|download) shift; download "$@"; exit $? ;;
     search|list)  shift; search "$@"; exit $? ;;
@@ -85,14 +146,22 @@ if [ -z "$model" ]; then
 fi
 [ -f "$model" ] || { echo "No such file: $model"; exit 1; }
 
+cleanup() {
+    kill $server 2>/dev/null
+    # only stop SearXNG if this script started it
+    [ -n "$searx_started" ] && "$searx_engine" stop -t 2 "$searx_name" >/dev/null 2>&1
+}
+trap cleanup EXIT
+searx_start
+
 port="${PORT:-8080}"
 # setsid keeps Ctrl+C in the chat from reaching the server
 setsid llama-server -m "$model" --port "$port" -c "${CTX:-4096}" -ngl "${NGL:-99}" \
     --jinja --no-webui  >llama.log 2>&1 &
 server=$!
-trap 'kill $server 2>/dev/null' EXIT
 sleep 1
 kill -0 $server 2>/dev/null || { echo "llama-server failed to start, see llama.log"; exit 1; }
 
+searx_wait
 echo "Loading $model..."
-AI_MODEL="$model" LLAMA_URL="http://127.0.0.1:$port" python3 neollama.py
+AI_MODEL="$model" LLAMA_URL="http://127.0.0.1:$port" SEARX_URL="$searx_url" python3 neollama.py

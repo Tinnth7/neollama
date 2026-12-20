@@ -64,6 +64,7 @@ SETTINGS = [  # (name, default, what it does)
     ("show_stats", True, "Show seconds taken and tokens per second under each answer"),
     ("auto_detect", True, "Tell the AI what Neollama detected about this PC (desktop, settings app, distro, shell) from its built-in tables. Off = the AI must find out itself by running commands. Applies when Neollama starts"),
     ("show_goal", True, "Show the goal the AI worked out from your message (Goal: ...) before it acts"),
+    ("tips", True, "Show a short hint at startup when Neollama notices a known problem (for example typing Vietnamese in kitty)"),
     ("pvl", True, "Post-Response Verification Loop (PVL): after using commands or the web, the AI checks if your goal was reached, then continues, asks you yes/no, or stops (one extra short step)"),
 ]
 config = {name: default for name, default, _ in SETTINGS}
@@ -254,6 +255,8 @@ When you need information from the internet (news, current facts, anything you a
 SEARCH: your search query
 To read a web page from a search result, end with:
 OPEN: the url
+Searching the web is done ONLY with SEARCH:, never with RUN (there is no "search" command).
+Reply in the same language the user writes in.
 For greetings, thanks and general questions, do not write these lines.
 You may take several steps: after you see a result, if the goal is not reached yet, write another RUN, SEARCH or OPEN line. If it is reached, just answer.
 You CAN open graphical apps. Launch them with RUN, detached, like this:
@@ -304,6 +307,32 @@ def show_system():
     else:
         console.print("auto_detect is off. The AI is told nothing about this PC, so it has to "
                       "run commands to find out.", style="dim", highlight=False)
+
+
+SEARCH_WORDS = {"search", "websearch", "web-search", "google", "ddg", "duckduckgo", "bing", "lookup"}
+SHELL_WORDS = {"if", "for", "while", "until", "case", "then", "do", "done", "fi", "esac",
+               "{", "}", "!", "[[", "time", "function"}
+
+
+def search_in_command(cmd):
+    """The model wrote RUN: search "x" instead of SEARCH: x. Returns the query, or ""."""
+    first, _, rest = cmd.strip().partition(" ")
+    if first.lower() not in SEARCH_WORDS or shutil.which(first) or not rest.strip():
+        return ""
+    try:
+        return " ".join(shlex.split(rest))
+    except ValueError:
+        return rest.strip("\"' ")
+
+
+def unknown_command(cmd):
+    """The first word of the command if no such command exists on this PC, else ""."""
+    parts = cmd.split()
+    word = parts[0] if parts else ""
+    if not re.fullmatch(r"[A-Za-z0-9_.+][A-Za-z0-9_.+-]*", word) or word in SHELL_WORDS:
+        return ""      # assignments, paths, pipes and so on: let the shell decide
+    found = subprocess.run(["sh", "-c", 'command -v "$1"', "_", word], capture_output=True)
+    return "" if found.returncode == 0 else word
 
 
 def web_action(reply):
@@ -602,9 +631,11 @@ def answer(question, flags, old_output):
         note(f"Goal: {goal}")
     goal = goal or question
 
-    acted, last_out, steps, checks = False, kept, 0, 0
+    acted, last_out, steps, checks, tried = False, kept, 0, 0, set()
     while True:
         act = web_action(history[-1]["content"])
+        if cmd and not act and (query := search_in_command(cmd)):
+            act, cmd = ("search", query), ""       # it meant a web search
         if (cmd and not use_cmd) or (act and not use_net):
             note("(it tried to use something that is turned off, skipped)")
             return last_out
@@ -665,6 +696,19 @@ def answer(question, flags, old_output):
                 return ""
             continue
 
+        missing = unknown_command(cmd)
+        if missing or cmd in tried:                # no point asking you to approve this
+            note(f"(skipped: there is no command called {missing})" if missing
+                 else "(skipped: it already ran that command)")
+            follow = (f'"{missing}" is not a command on this computer, so nothing was run. '
+                      "If you wanted to search the web, write SEARCH: your query. "
+                      "Otherwise use a real command, or answer without one. " if missing else
+                      "You already ran that exact command. Do not repeat it: use its result "
+                      "above, try a different command, or answer. ")
+            cmd, stopped = turn(follow + tail, flags)
+            if stopped:
+                return ""
+            continue
         shown_cmd = "".join(c for c in cmd if c.isprintable())   # a command you approve
         ok = confirm(f'Let AI run "{shown_cmd}"?')
         if ok is None:
@@ -679,6 +723,7 @@ def answer(question, flags, old_output):
             print(RESET)
             note("(stopped)")
             return ""
+        tried.add(cmd)
         out = (r.stdout + r.stderr).strip() or f"(no output, exit code {r.returncode})"
         if config["show_output"]:
             note(out[:4000] + (" ..." if len(out) > 4000 else ""), style="")
@@ -687,11 +732,25 @@ def answer(question, flags, old_output):
             follow = "The command ran fine and printed nothing. Say in one short sentence what you did. "
         else:
             follow = f"Command output:\n{last_out}\n\nAnswer my question from this. "
+            if r.returncode == 127:
+                follow += ("That command does not exist. To search the web, write "
+                           "SEARCH: your query. ")
         follow += ("If something is still missing, write one more RUN line."
                    if steps < MAX_STEPS else "Do not write a RUN line.") + tail
         cmd, stopped = turn(follow, flags)
         if stopped:
             return ""
+
+
+def input_method_hint():
+    """kitty ignores fcitx5 unless GLFW_IM_MODULE=ibus is set before kitty starts."""
+    if not config["tips"] or not os.environ.get("KITTY_WINDOW_ID") \
+            or os.environ.get("GLFW_IM_MODULE") or not shutil.which("pgrep"):
+        return
+    if subprocess.run(["pgrep", "-x", "fcitx5"], capture_output=True).returncode == 0:
+        console.print("Tip: can't type Vietnamese, Chinese or Japanese here (kitty + fcitx5)? Add "
+                      "GLFW_IM_MODULE=ibus to /etc/environment, then log out and in. "
+                      "(Hide tips: /config)", style="dim", highlight=False)
 
 
 def main():
@@ -703,6 +762,7 @@ def main():
     title = BANNER if console.width > art_width else "Neollama\n"
     print(f"{BOLD}{CYAN}{title}{RESET}v{VERSION} - {REPO}\n\n"
           'Type "/help" for command list.')
+    input_method_hint()
     with console.status(f"Loading {MODEL}...", spinner="dots"):
         wait_for_server()
     last = None  # (question, history before it, command output)
