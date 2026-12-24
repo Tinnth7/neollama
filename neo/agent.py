@@ -7,6 +7,7 @@ from rich.text import Text
 
 from .config import config
 from .console import console
+from .files import FILE_MARK
 from .llm import ask
 from .parsing import (find_command, goal_of, hidden, search_in_command,
                       unknown_command, web_action)
@@ -118,7 +119,7 @@ def answer(question, flags, old_output):
     goal = goal_of(history[-1]["content"])
     if goal and config["show_goal"]:
         note(f"Goal: {goal}")
-    goal = goal or question
+    goal = goal or question.split(FILE_MARK)[0]
 
     acted, last_out, steps, checks, tried = False, kept, 0, 0, set()
     while True:

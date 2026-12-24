@@ -1,5 +1,5 @@
 """Neollama: start it with  python3 neollama.py"""
-import os, re, shutil, subprocess
+import os, re, shutil, subprocess, urllib.error
 
 # imported first: it explains how to install python-rich if it is missing
 from neo.console import console
@@ -9,8 +9,9 @@ from rich.text import Text
 from neo import prompts
 from neo.agent import answer
 from neo.config import REPO, VERSION, config, edit_config, load_config
+from neo.files import read_files, take_files
 from neo.llm import MODEL, wait_for_server
-from neo.ui import BANNER, BOLD, CYAN, RESET, SHOWN, block, read_user_input, show_help
+from neo.ui import BANNER, BOLD, CYAN, RESET, SHOWN, block, note, read_user_input, show_help
 
 
 FLAGS = {"/regen", "/nocode", "/more", "/nomd", "/nonet", "/system", "/config", "/help", "/exit"}
@@ -52,6 +53,7 @@ def main():
         SHOWN["ai"] = False
         load_config()                 # picks up edits to the settings file
 
+        line, paths = take_files(line)
         words = line.split()
         flags = {w.lower() for w in words if w.lower() in FLAGS}
         question = line
@@ -71,6 +73,16 @@ def main():
             edit_config()
             continue
 
+        try:
+            attached, notes = read_files(paths)
+        except ValueError as e:
+            note(str(e))
+            continue
+        for text in notes:
+            note(text)
+        if attached and not question and "/regen" not in flags:
+            question = "Summarize this file."
+
         old_output = ""
         if "/regen" in flags:
             if not last:
@@ -86,12 +98,19 @@ def main():
         elif last:
             old_output = last[2] if "/nocode" in flags else ""
 
+        question += attached
         if len(prompts.history) > 21:         # forget the oldest messages now and then
             del prompts.history[prompts.KEEP:-10]
 
         before = list(prompts.history)
         last = (question, before, old_output)
-        output = answer(question, flags, old_output)
+        try:
+            output = answer(question, flags, old_output)
+        except urllib.error.HTTPError as e:     # usually: more text than the model can hold
+            prompts.history[:] = before[:prompts.KEEP]
+            note(f"llama-server refused the request (HTTP {e.code}). The text was probably too "
+                 "long, so the chat memory was cleared. Try a smaller file.")
+            continue
         last = (question, before, output)
 
 

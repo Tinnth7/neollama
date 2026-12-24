@@ -23,7 +23,8 @@ BANNER = r"""
 """.lstrip("\n")
 
 
-COMMANDS = [("/regen", "New answer"),
+COMMANDS = [("/file PATH", "Attach a text file"),
+            ("/regen", "New answer"),
             ("/nocode", "No commands or web"),
             ("/nonet", "No internet"),
             ("/more", "More detail"),

@@ -1,0 +1,135 @@
+# Neollama
+
+Neollama (pronounced "Ni-o-la-ma", like "Neo-lama") is a super lightweight tool written in Python to help your AI agent(s) have direct control of your computer via commands. It can also search the web and read your text files. Neollama uses llama.cpp as its backend.
+
+## Install
+
+    git clone https://github.com/tinnth7/neollama.git
+    cd neollama
+    chmod +x neollama.sh
+    ./neollama.sh gemma3:2b
+
+Note: It is strongly recommended to launch Neollama using neollama.sh rather than running the Python script directly.
+
+## Dependencies
+
+- llama.cpp
+- python
+- python-rich
+
+
+## Usage
+
+Neollama can be run using:
+
+    ./neollama.sh [PATH/TO/GGUF]
+
+To search using Huggingface's API (BETA):
+
+    ./neollama.sh search [query]
+
+To download directly (uses wget):
+
+    ./neollama.sh get [URL] 
+
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/file PATH` | Attach a text file |
+| `/regen` | New answer |
+| `/nocode` | No commands or web |
+| `/nonet` | No internet |
+| `/more` | More detail |
+| `/nomd` | No Markdown |
+| `/system` | What the AI was told about this PC |
+| `/config` | Open settings |
+| `/help` | Show this list |
+| `/exit` | Quit |
+| `Ctrl+C` | Stops an answer |
+
+Commands can be stacked. A few examples are:
+
+    /regen /nocode    regenerate the answer without commands or web
+    /regen /nomd      regenerate the answer without Markdown formatting
+
+Without `/regen`, the AI expects a new question, so `/regen` does not need anything after it. Command order does not matter: `/regen /nomd` and `/nomd /regen` work the same.
+
+
+## Attaching files
+
+    /file ~/notes.txt what is this?
+    /file script.py /file error.log why does it crash?
+    /file "my notes.txt"
+
+Put paths with spaces in quotes. Without a question, the AI summarizes the file.
+Only text files work (code, logs, notes, configs), not pictures, PDFs or Word files.
+Up to 6000 characters are sent per message; longer files are cut off and Neollama tells you.
+You can change FILE_LIMIT in neo/files.py.
+
+
+## Web search
+
+The AI can search the web and open pages. Neollama first tries a local SearXNG server
+(http://127.0.0.1:8888, with the JSON format enabled), then falls back to DuckDuckGo.
+To use another address, set SEARX_URL. To use another llama-server, set LLAMA_URL.
+
+
+## Settings
+
+Type /config to edit neollama.conf. Changes apply to your next message
+(auto_detect applies when Neollama starts).
+
+    thinking       let the model think before answering (default: false)
+    network        let the AI search the web and open pages (default: true)
+    commands       let the AI suggest commands (default: true)
+    show_output    show the result of every command (default: false)
+    show_stats     show time and speed under each answer (default: true)
+    auto_detect    tell the AI about your desktop, distro and shell (default: true)
+    show_goal      show the goal the AI worked out (default: true)
+    tips           show hints about known problems at startup (default: true)
+    pvl            check whether your goal was reached after commands or web (default: true)
+
+
+## Files
+
+    neollama.sh      launcher
+    neollama.py      startup and main loop
+    neo/             the rest of the program (keep it next to neollama.py)
+    neollama.conf    settings (created automatically)
+
+
+## Typing Vietnamese, Chinese, Japanese etc. (fcitx5)
+
+If your input method (such as fcitx5) works in other apps but not in Neollama, the terminal is
+usually the cause, not Neollama. Make sure fcitx5 is running and these lines are in
+/etc/environment (log out and in afterwards):
+
+    GTK_IM_MODULE=fcitx
+    QT_IM_MODULE=fcitx
+    XMODIFIERS=@im=fcitx
+
+kitty needs one more line, because it talks to the input method through the ibus protocol.
+It must be set before kitty starts, so "env" in kitty.conf does not work. Put it in
+/etc/environment too:
+
+    GLFW_IM_MODULE=ibus
+
+To test it first, without logging out: GLFW_IM_MODULE=ibus kitty
+
+Neollama prints a hint about this at startup when it sees kitty and fcitx5 without that line.
+You can turn hints off with "tips = false" in neollama.conf (or type /config).
+
+## License
+
+Neollama Repository: https://github.com/tinnth7/neollama
+
+This application is distributed to you under the MIT license, for more, please read the [LICENSE](LICENSE) file.
+
+> **WARNING:** Neollama can execute commands on your computer. Since commands are AI-generated, they may be incorrect, destructive, or cause unexpected behavior. Always review commands before execution. Web searches and page opens run without asking, and attached files or web pages may contain text that tries to steer the AI; use /nonet or /nocode with content you don't trust. Avoid running Neollama with elevated privileges. The author is not responsible for damage caused by using this application.
+
+Any suggestions are welcome!
+
+Love, Lituz.  
+12-24-2026

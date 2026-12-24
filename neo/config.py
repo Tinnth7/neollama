@@ -4,7 +4,7 @@ import os, re, shlex, shutil, subprocess
 from .console import console
 
 
-VERSION = "1.2"
+VERSION = "1.3/02"
 REPO = "github.com/tinnth7/neollama"
 CONFIG_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "neollama.conf")
 
