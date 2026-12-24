@@ -127,9 +127,9 @@ Neollama Repository: https://github.com/tinnth7/neollama
 
 This application is distributed to you under the MIT license, for more, please read the [LICENSE](LICENSE) file.
 
-> **WARNING:** Neollama can execute commands on your computer. Since commands are AI-generated, they may be incorrect, destructive, or cause unexpected behavior. Always review commands before execution. Web searches and page opens run without asking, and attached files or web pages may contain text that tries to steer the AI; use /nonet or /nocode with content you don't trust. Avoid running Neollama with elevated privileges. The author is not responsible for damage caused by using this application.
+**WARNING:** Neollama can execute commands on your computer. Since commands are AI-generated, they may be incorrect, destructive, or cause unexpected behavior. Always review commands before execution. Web searches and page opens run without asking, and attached files or web pages may contain text that tries to steer the AI; use /nonet or /nocode with content you don't trust. Avoid running Neollama with elevated privileges. The author is not responsible for damage caused by using this application.
 
 Any suggestions are welcome!
 
 Love, Lituz.  
-12-24-2026
+12-24-2026 (Christmas!)
