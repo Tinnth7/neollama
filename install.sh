@@ -1,9 +1,14 @@
 #!/bin/sh
 # Installs Neollama (github.com/tinnth7/neollama) and the prebuilt llama.cpp.
 # Run:  sh install-neollama.sh
+#       curl -fsSL https://raw.githubusercontent.com/tinnth7/neollama/main/install.sh | sh
 #       BACKEND=cpu sh install-neollama.sh     (or BACKEND=vulkan)
+#       SEARX=0 sh install-neollama.sh         (skip SearXNG)
 # Running it again updates both.
 set -eu
+
+# everything is inside main() so a half-downloaded script runs nothing
+main() {
 
 APP="$HOME/.local/share/neollama"
 LLAMA="$HOME/.local/share/llama.cpp"
@@ -84,6 +89,32 @@ fi
 chmod +x "$APP/neollama.sh"
 ln -sf "$APP/neollama.sh" "$BIN/neollama"
 
+# ---- SearXNG (web search), run with Podman or Docker -------------------------
+# neollama creates and starts the container itself; here we only get it ready
+setup_searx() {
+    engine=""
+    for e in docker podman; do
+        if has "$e" && "$e" info >/dev/null 2>&1; then engine=$e; break; fi
+    done
+    if [ -z "$engine" ]; then
+        if ! has podman; then
+            say "Installing Podman for SearXNG"
+            if   has pacman;  then sudo pacman -S --needed --noconfirm podman
+            elif has apt-get; then sudo apt-get update && sudo apt-get install -y podman
+            elif has dnf;     then sudo dnf install -y podman
+            elif has zypper;  then sudo zypper install -y podman
+            fi || return 1
+        fi
+        has podman && podman info >/dev/null 2>&1 || return 1
+        engine=podman
+    fi
+    say "Downloading the SearXNG image ($engine)"
+    "$engine" pull docker.io/searxng/searxng:latest
+}
+if [ "${SEARX:-1}" != 0 ]; then
+    setup_searx || echo "SearXNG setup failed, so web search will use DuckDuckGo. Try rebooting, then run this script again."
+fi
+
 # ---- PATH --------------------------------------------------------------------
 line='export PATH="$HOME/.local/bin:$PATH"'
 add_path() {
@@ -102,3 +133,6 @@ say "Done. Open a NEW terminal, then:"
 echo "    neollama search gemma        # find and download a model"
 echo "    neollama                     # pick a downloaded model and chat"
 echo "Models are kept in $APP"
+}
+
+main "$@"
