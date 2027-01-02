@@ -1,24 +1,64 @@
 Version 1.5 - 01/02/27
-+ Added a web interface (./neollama.sh --web): chat, agent activity, token counts and context window, usable from other devices on your network.
-+ Added a model list in the web interface (--modelfolder=DIR).
-+ Added bare mode (/bare and "bare" in the config file).
-+ Fixed the AI repeating the same search or page over and over.
+
+- Added a web interface (./neollama.sh --web): chat, agent activity, token counts and context window, usable from other devices on your network.
+
+- Added a model list in the web interface (--modelfolder=DIR).
+
+- Added bare mode (/bare and "bare" in the config file).
+
+- Fixed the AI repeating the same search or page over and over.
+
+Version 1.4 - 01/02/27
+
+- Added advanced startup (advst): a terminal UI with more options for Neollama's startup.
+
+- Fixed a bug where models could run commands multiple times for no reason.
+
+Version 1.3 - Convenience updates 02 (MC2) - 01/02/27
+
+- Changed install.sh to add support for llama-vulkan.
+
+Version 1.3 - Convenience updates 01 (MC1) - 01/01/27
+
+- Added install.sh for easier installation.
+
+- Rewrote the README.
+
+Version 1.3 - 12/24/26
+
+- Added /file command: attach text files and ask the AI about them (up to 6000 characters per message).
+
+- Neollama no longer quits when llama-server rejects a request (it clears the chat memory instead).
+
+- Split most of neollama.py into multiple files in neo/.
+
+- Renamed "README" to "README.md", updated it and fixed incorrect information.
 
 Version 1.2/03 - 12/20/26
-+ Added arguments managing. Args in "" will be passed to llama.cpp and the rest will be Neollama's.
+
+- Added arguments managing. Args in "" will be passed to llama.cpp and the rest will be Neollama's.
 
 Version 1.2/02 - 12/20/26
-+ Fixed certain bugs that will cause the model to think Neollama's "SEARCH:" command is a shell command. (rewording instructions)
-+ Added SearXNG guides and automatic installation via Docker.
-+ Added Fcitx5 (I hope I spelled it correctly) guide for languages. View "README". (README is outdated)
+
+- Fixed certain bugs that will cause the model to think Neollama's "SEARCH:" command is a shell command. (rewording instructions)
+
+- Added SearXNG guides and automatic installation via Docker.
+
+- Added Fcitx5 (I hope I spelled it correctly) guide for languages. View "README". (README is outdated)
 
 Version 1.2 - 12/19/26
-+ Added  /system command that shows what the AI was told about this PC. (BETA-Kinda hardcoded)
-+ Added Post-Response Verification Loop (PVL): after using commands or the web, the AI checks if your goal was reached, then continues, asks you yes/no, or stops (one extra short step) (and into config file) (in the config it is "pvl", default to TRUE)
-+ Added show the goal the AI worked out from your message (Goal: ...) before it acts
-(show_goal = true)
+
+- Added  /system command that shows what the AI was told about this PC. (BETA-Kinda hardcoded)
+
+- Added Post-Response Verification Loop (PVL): after using commands or the web, the AI checks if your goal was reached, then continues, asks you yes/no, or stops (one extra short step) (and into config file) (in the config it is "pvl", default to TRUE)
+
+- Added show the goal the AI worked out from your message (Goal: ...) before it acts (show\_goal = true)
 
 Version 1.1 - UNKNOWN
-+ Enhanced UI
-+ Fixed networking (using SearXNG, docker)
-+ Added config file and /config command
+
+- Enhanced UI
+
+- Fixed networking (using SearXNG, docker)
+
+- Added config file and /config command
+
