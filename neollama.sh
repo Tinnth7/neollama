@@ -7,6 +7,7 @@
 #        ./neollama.sh --overwrite-web-ui     keep the llama.cpp web UI on (off by default)
 #        ./neollama.sh get URL                download a .gguf with wget (resumes if interrupted)
 #        ./neollama.sh search [words]         browse GGUF models on Hugging Face, then download one
+#        ./neollama.sh advst                  open terminal UI to configure device, model, ctx, etc.
 # Everything quoted goes to llama-server, everything else goes to Neollama.
 # (A single quoted flag needs a trailing space: "--flash-attn ")
 # Settings (optional): CTX=4096  NGL=99 (layers on GPU, 0 = CPU only)  PORT=8080
@@ -140,17 +141,41 @@ case "$1" in
 esac
 # -----------------------------------------------------------------------------
 
-command -v llama-server >/dev/null || { echo "llama-server not found. Install llama.cpp first."; exit 1; }
+args=() neo_args=()
+llama_bin="" webui=""
+
+if [ "$1" = "advst" ]; then
+    shift
+    advst_tmp=$(mktemp)
+    python3 neo/advst.py --out "$advst_tmp" || {
+        rc=$?
+        rm -f "$advst_tmp"
+        [ "$rc" = 130 ] && exit 0      # quit from the menu
+        exit "$rc"
+    }
+    # shellcheck disable=SC1090
+    source "$advst_tmp"
+    rm -f "$advst_tmp"
+    llama_bin=$ADVST_BIN
+    args+=("${ADVST_ARGS[@]}")
+    [ "$ADVST_WEBUI" = "1" ] && webui=1
+    [ "$ADVST_SEARX" = "0" ] && SEARX=0
+fi
+
+[ -n "$llama_bin" ] || llama_bin=$(command -v llama-server || true)
+[ -z "$llama_bin" ] && [ -x ./build/bin/llama-server ] && llama_bin="./build/bin/llama-server"
+[ -n "$llama_bin" ] || { echo "llama-server not found. Install llama.cpp first."; exit 1; }
 
 # "quoted strings with spaces" -> llama-server, everything else -> Neollama
 # (the shell strips the quotes, so a quoted arg is just one arg containing whitespace)
-args=() neo_args=()
-port="${PORT:-8080}" model="" has_model="" webui=""
+port="${PORT:-8080}" model="" has_model=""
 
 for a in "$@"; do
     if [[ "$a" == *[[:space:]]* ]]; then
         read -ra parts <<<"$a"                 # split the quoted string into words
-        args+=("${parts[@]}")
+        for part in "${parts[@]}"; do
+            args+=("${part/#\~\//$HOME/}")
+        done
     elif [[ "$a" == --overwrite-web-ui ]]; then
         webui=1                                # script flag: keep the llama.cpp web UI on
     elif [[ -z "$has_model" && "$a" == *.gguf && -f "$a" ]]; then
@@ -168,7 +193,7 @@ for ((i = 0; i < ${#args[@]}; i++)); do
         --model=*|--hf-repo=*|--model-url=*)           has_model=1; model="${args[i]#*=}" ;;
         --port)   port="${args[i+1]}" ;;
         --port=*) port="${args[i]#*=}" ;;
-        -h|--help|--version) exec llama-server "${args[@]}" ;;   # show llama.cpp's own output
+        -h|--help|--version) exec "$llama_bin" "${args[@]}" ;;   # show llama.cpp's own output
     esac
 done
 
@@ -195,9 +220,20 @@ searx_start
 defaults=(--jinja)
 [ -z "$webui" ] && defaults+=(--no-webui)
 
+# add CTX / NGL only if the flag was not given already
+has_flag() {
+    local a f
+    for a in "${args[@]}"; do
+        for f in "$@"; do [[ "$a" == "$f" || "$a" == "$f="* ]] && return 0; done
+    done
+    return 1
+}
+has_flag -c --ctx-size || defaults+=(-c "${CTX:-4096}")
+has_flag -ngl --gpu-layers --n-gpu-layers || defaults+=(-ngl "${NGL:-99}")
+has_flag --port || defaults+=(--port "$port")
+
 # setsid keeps Ctrl+C in the chat from reaching the server
-setsid llama-server --port "$port" -c "${CTX:-4096}" -ngl "${NGL:-99}" \
-    "${defaults[@]}" "${args[@]}" >llama.log 2>&1 &
+setsid "$llama_bin" "${defaults[@]}" "${args[@]}" >llama.log 2>&1 &
 server=$!
 sleep 1
 kill -0 $server 2>/dev/null || { echo "llama-server failed to start, see llama.log"; exit 1; }
