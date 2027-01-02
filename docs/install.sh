@@ -4,6 +4,8 @@
 #       curl -fsSL https://raw.githubusercontent.com/tinnth7/neollama/main/install.sh | sh
 #       BACKEND=cpu sh install-neollama.sh     (or BACKEND=vulkan)
 #       SEARX=0 sh install-neollama.sh         (skip SearXNG)
+#       LLAMA_DIR=/path sh install-neollama.sh (where your own llama.cpp build is)
+# If there is a llama-server in ~/llama-vulkan, it asks whether to use it.
 # Running it again updates both.
 set -eu
 
@@ -34,49 +36,96 @@ if ! { has git && has curl && has wget && has tar && has python3 &&
     fi
 fi
 
-# ---- llama.cpp (prebuilt) ----------------------------------------------------
-case "$(uname -m)" in
-    x86_64)        arch=x64 ;;
-    aarch64|arm64) arch=arm64 ;;
-    *) die "no prebuilt llama.cpp for $(uname -m)" ;;
-esac
+# ---- llama.cpp ---------------------------------------------------------------
+link_llama() {   # link every llama-* program in folder $1 into $BIN
+    for f in "$1"/llama-*; do
+        if [ -f "$f" ] && [ -x "$f" ]; then ln -sf "$f" "$BIN/"; fi
+    done
+}
 
-if [ -z "${BACKEND:-}" ]; then
-    # Vulkan uses the GPU (AMD, Intel, NVIDIA); otherwise fall back to CPU
-    BACKEND=cpu
-    if [ -e /dev/dri/renderD128 ] &&
-       { [ -e /usr/lib/libvulkan.so.1 ] || ldconfig -p 2>/dev/null | grep -q 'libvulkan\.so\.1'; }; then
-        BACKEND=vulkan
-    fi
+# your own build, if there is one (build/bin first, then anywhere inside)
+own="${LLAMA_DIR:-$HOME/llama-vulkan}"
+server=""
+if [ -x "$own/build/bin/llama-server" ]; then
+    server="$own/build/bin/llama-server"
+elif [ -d "$own" ]; then
+    server=$(find -H "$own" -name llama-server -type f -perm -u+x 2>/dev/null | head -n 1)
 fi
-case "$BACKEND" in
-    cpu)    variant="$arch" ;;
-    vulkan) variant="vulkan-$arch" ;;
-    *) die "BACKEND must be cpu or vulkan" ;;
-esac
 
-tag=$(curl -fsSL "$REL/latest/download/nightly-tag.txt" | tr -d '[:space:]')
-case "$tag" in
-    b[0-9]*) ;;
-    *) die "could not find the latest llama.cpp build" ;;
-esac
+use_own=0
+if [ -n "$server" ]; then
+    if "$server" --version >/dev/null 2>&1; then
+        say "Found your llama.cpp build: $server"
+        answer=""
+        # read from the terminal, so this also works with: curl ... | sh
+        if (: </dev/tty) 2>/dev/null; then
+            printf 'Use it instead of downloading one? [Y/n] ' >/dev/tty
+            read -r answer </dev/tty || answer=n
+        else
+            answer=n
+            echo "No terminal to ask on, so the prebuilt one will be downloaded."
+        fi
+        case "$answer" in
+            ""|y|Y|yes|Yes) use_own=1 ;;
+        esac
+    else
+        echo "Found $server but it does not run, so downloading the prebuilt one."
+    fi
+else
+    echo "No llama-server found in $own"
+fi
 
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+if [ "$use_own" = 1 ]; then
+    mkdir -p "$BIN"
+    # drop old links to the prebuilt copy so the two are not mixed
+    for l in "$BIN"/llama-*; do
+        if [ -L "$l" ]; then
+            case "$(readlink "$l")" in "$LLAMA"/*) rm -f "$l" ;; esac
+        fi
+    done
+    link_llama "$(cd "$(dirname "$server")" && pwd)"
+else
+    case "$(uname -m)" in
+        x86_64)        arch=x64 ;;
+        aarch64|arm64) arch=arm64 ;;
+        *) die "no prebuilt llama.cpp for $(uname -m)" ;;
+    esac
 
-say "Downloading llama.cpp $tag ($BACKEND, $arch)"
-curl -fL --progress-bar -o "$tmp/llama.tar.gz" "$REL/download/$tag/llama-$tag-bin-ubuntu-$variant.tar.gz"
-mkdir "$tmp/llama"
-tar -xzf "$tmp/llama.tar.gz" -C "$tmp/llama" --strip-components=1
-"$tmp/llama/llama-server" --version >/dev/null 2>&1 ||
-    die "the downloaded llama-server does not run here (try BACKEND=cpu)"
+    if [ -z "${BACKEND:-}" ]; then
+        # Vulkan uses the GPU (AMD, Intel, NVIDIA); otherwise fall back to CPU
+        BACKEND=cpu
+        if [ -e /dev/dri/renderD128 ] &&
+           { [ -e /usr/lib/libvulkan.so.1 ] || ldconfig -p 2>/dev/null | grep -q 'libvulkan\.so\.1'; }; then
+            BACKEND=vulkan
+        fi
+    fi
+    case "$BACKEND" in
+        cpu)    variant="$arch" ;;
+        vulkan) variant="vulkan-$arch" ;;
+        *) die "BACKEND must be cpu or vulkan" ;;
+    esac
 
-mkdir -p "$BIN" "$(dirname "$LLAMA")"
-rm -rf "$LLAMA"
-mv "$tmp/llama" "$LLAMA"
-for f in "$LLAMA"/llama-*; do
-    if [ -f "$f" ] && [ -x "$f" ]; then ln -sf "$f" "$BIN/"; fi
-done
+    tag=$(curl -fsSL "$REL/latest/download/nightly-tag.txt" | tr -d '[:space:]')
+    case "$tag" in
+        b[0-9]*) ;;
+        *) die "could not find the latest llama.cpp build" ;;
+    esac
+
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+
+    say "Downloading llama.cpp $tag ($BACKEND, $arch)"
+    curl -fL --progress-bar -o "$tmp/llama.tar.gz" "$REL/download/$tag/llama-$tag-bin-ubuntu-$variant.tar.gz"
+    mkdir "$tmp/llama"
+    tar -xzf "$tmp/llama.tar.gz" -C "$tmp/llama" --strip-components=1
+    "$tmp/llama/llama-server" --version >/dev/null 2>&1 ||
+        die "the downloaded llama-server does not run here (try BACKEND=cpu)"
+
+    mkdir -p "$BIN" "$(dirname "$LLAMA")"
+    rm -rf "$LLAMA"
+    mv "$tmp/llama" "$LLAMA"
+    link_llama "$LLAMA"
+fi
 
 # ---- Neollama ----------------------------------------------------------------
 if [ -d "$APP/.git" ]; then
