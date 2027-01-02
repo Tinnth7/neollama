@@ -1,5 +1,5 @@
 """Neollama: start it with  python3 neollama.py"""
-import os, re, shutil, subprocess, urllib.error
+import os, re, shutil, subprocess, sys, urllib.error
 
 # imported first: it explains how to install python-rich if it is missing
 from neo.console import console
@@ -14,7 +14,7 @@ from neo.llm import MODEL, wait_for_server
 from neo.ui import BANNER, BOLD, CYAN, RESET, SHOWN, block, note, read_user_input, show_help
 
 
-FLAGS = {"/regen", "/nocode", "/more", "/nomd", "/nonet", "/system", "/config", "/help", "/exit"}
+FLAGS = {"/regen", "/nocode", "/more", "/nomd", "/nonet", "/bare", "/system", "/config", "/help", "/exit"}
 
 
 def input_method_hint():
@@ -32,6 +32,10 @@ def main():
     load_config()
     if not config["auto_detect"]:
         prompts.use_own_detection()
+    if any(a.startswith("--web") for a in sys.argv[1:]):
+        from neo import web_ui
+        web_ui.serve(sys.argv[1:])
+        return
     # fall back to plain text if the terminal is narrower than the art
     art_width = max(len(l) for l in BANNER.splitlines())
     title = BANNER if console.width > art_width else "Neollama\n"

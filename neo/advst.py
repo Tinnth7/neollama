@@ -11,6 +11,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))        # this file is run as a script
+from neo.config import VERSION
 CONFIG_FILE = ROOT / "advst.json"
 DEFAULT_VULKAN_DIR = Path.home() / "llama-vulkan"
 MODEL_DIRS = (Path.home() / "aimodels", ROOT)
@@ -284,7 +286,7 @@ def run_tui(stdscr, cfg: dict, builds: list[str], models: list[str]) -> dict | N
     while True:
         stdscr.erase()
         h, _ = stdscr.getmaxyx()
-        put(1, 2, "Neollama — Advanced Start (advst)", curses.color_pair(1) | curses.A_BOLD)
+        put(1, 2, f"Neollama v{VERSION} — Advanced Start (advst)", curses.color_pair(1) | curses.A_BOLD)
         put(2, 2, f"Detected devices: {', '.join(devices)}", curses.A_DIM)
 
         visible = max(1, h - 8)

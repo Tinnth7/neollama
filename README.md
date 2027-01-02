@@ -72,6 +72,15 @@ Or from the repo directory:
 | `/regen` | New answer |
 | `/nocode` | No commands or web |
 | `/nonet` | No internet |
+| `/bare` | Talk to the raw model: no instructions, commands or web |
+
+### Web interface
+
+```
+./neollama.sh --web
+```
+
+Open the link it prints, on this PC or another device on your network. It shows what the agent is doing, the context window and token counts. Chats and counts are saved in `~/.local/share/neollama-data`. Use `--web-local` for this PC only, or `--web-port=8601` to change the port (default 8600), and `--modelfolder=~/models` to choose which folder's `.gguf` files the page offers (default: Neollama's folder). Anyone with the link can chat and approve commands, and the connection is not encrypted, so use it only on a network you trust.
 | `/more` | More detail |
 | `/nomd` | No Markdown |
 | `/system` | What the AI was told about this PC |

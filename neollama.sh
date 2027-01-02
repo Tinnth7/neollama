@@ -142,7 +142,7 @@ esac
 # -----------------------------------------------------------------------------
 
 args=() neo_args=()
-llama_bin="" webui=""
+llama_bin="" webui="" model_dir=""
 
 if [ "$1" = "advst" ]; then
     shift
@@ -171,7 +171,11 @@ fi
 port="${PORT:-8080}" model="" has_model=""
 
 for a in "$@"; do
-    if [[ "$a" == *[[:space:]]* ]]; then
+    if [[ "$a" == --modelfolder=* ]]; then      # --web: folder with the models to choose from
+        model_dir="${a#*=}"
+        model_dir="${model_dir/#\~/$HOME}"
+        neo_args+=("--modelfolder=$model_dir")    # may contain spaces, never for llama-server
+    elif [[ "$a" == *[[:space:]]* ]]; then
         read -ra parts <<<"$a"                 # split the quoted string into words
         for part in "${parts[@]}"; do
             args+=("${part/#\~\//$HOME/}")
@@ -200,8 +204,9 @@ done
 # no model given -> pick from this folder
 if [ -z "$has_model" ]; then
     shopt -s nullglob
-    options=( *.gguf )
-    [ ${#options[@]} -gt 0 ] || { echo "No .gguf files in $PWD (try: ./$me search)"; exit 1; }
+    if [ -n "$model_dir" ]; then options=( "${model_dir%/}"/*.gguf ); else options=( *.gguf ); fi
+    for i in "${!options[@]}"; do [[ "${options[i]##*/}" == *mmproj* ]] && unset "options[i]"; done
+    [ ${#options[@]} -gt 0 ] || { echo "No .gguf files in ${model_dir:-$PWD} (try: ./$me search)"; exit 1; }
     PS3="Model number: "
     select model in "${options[@]}"; do [ -n "$model" ] && break; done
     [ -n "$model" ] || exit 1
@@ -241,4 +246,8 @@ kill -0 $server 2>/dev/null || { echo "llama-server failed to start, see llama.l
 searx_wait
 [ -n "$webui" ] && echo "Web UI: http://127.0.0.1:$port"
 echo "Loading ${model:-llama.cpp}..."
+# the web page restarts llama-server with these when you pick another model
+export NEO_SERVER_PID=$server
+NEO_SERVER_CMD=$(printf '%s\n' "$llama_bin" "${defaults[@]}" "${args[@]}")
+export NEO_SERVER_CMD
 AI_MODEL="${model:-llama.cpp}" LLAMA_URL="http://127.0.0.1:$port" SEARX_URL="$searx_url" python3 neollama.py "${neo_args[@]}"

@@ -4,12 +4,13 @@ import os, re, shlex, shutil, subprocess
 from .console import console
 
 
-VERSION = "1.3/02"
+VERSION = "1.5"
 REPO = "github.com/tinnth7/neollama"
 CONFIG_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "neollama.conf")
 
 
 SETTINGS = [  # (name, default, what it does)
+    ("bare", False, "Send only your messages and the replies: no instructions, examples or reminders. The AI cannot run commands or use the web"),
     ("thinking", False, "Let the model think before answering (slower, better for hard questions)"),
     ("network", True, "Let the AI search the web and open pages"),
     ("commands", True, "Let the AI suggest commands to run (you still approve each one)"),

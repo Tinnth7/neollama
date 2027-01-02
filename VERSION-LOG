@@ -1,3 +1,9 @@
+Version 1.5 - 01/02/27
++ Added a web interface (./neollama.sh --web): chat, agent activity, token counts and context window, usable from other devices on your network.
++ Added a model list in the web interface (--modelfolder=DIR).
++ Added bare mode (/bare and "bare" in the config file).
++ Fixed the AI repeating the same search or page over and over.
+
 Version 1.2/03 - 12/20/26
 + Added arguments managing. Args in "" will be passed to llama.cpp and the rest will be Neollama's.
 

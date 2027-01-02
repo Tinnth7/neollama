@@ -12,6 +12,7 @@ def ask(messages, on_text=None, regen=False, limit=800, stats=None, on_think=Non
     thinking = config["thinking"] if think is None else think
     body = {"messages": messages, "stream": True,
             "max_tokens": limit * 3 if thinking else limit,
+            "stream_options": {"include_usage": True},   # token counts for the web page
             "temperature": 0.8 if regen else 0,
             "chat_template_kwargs": {"enable_thinking": thinking}}
     if regen:
@@ -25,12 +26,18 @@ def ask(messages, on_text=None, regen=False, limit=800, stats=None, on_think=Non
             if not raw.startswith("data:") or raw.endswith("[DONE]"):
                 continue
             data = json.loads(raw[5:])
-            speed = (data.get("timings") or {}).get("predicted_per_second")
+            timings = data.get("timings") or {}
+            if stats is not None:
+                stats.update({k: timings[k] for k in ("prompt_n", "prompt_ms", "prompt_per_second",
+                                                      "predicted_ms") if k in timings})
+            speed = timings.get("predicted_per_second")
             if speed and stats is not None:     # llama.cpp's own speed figure
                 stats["speed"] = speed
+            if data.get("usage") and stats is not None:
+                stats.update({k: data["usage"].get(k, 0) for k in ("prompt_tokens", "completion_tokens")})
             delta = (data.get("choices") or [{}])[0].get("delta") or {}
             if delta.get("reasoning_content") and on_think:
-                on_think()
+                on_think(delta["reasoning_content"])
             piece = delta.get("content") or ""
             if piece:
                 first = first or time.time()
